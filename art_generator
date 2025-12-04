@@ -1,0 +1,82 @@
+from PIL import Image, ImageDraw
+import random
+import math
+import os
+from datetime import datetime
+
+# ------------------ SETTINGS ------------------
+OUTPUT_DIR = "samples"         # پوشه ذخیره تصاویر
+NUM_IMAGES = 5                 # تعداد تصاویر تولیدی
+WIDTH, HEIGHT = 1080, 1080     # رزولوشن تصاویر
+NUM_SHAPES = 80                # تعداد اشکال در هر تصویر
+SHAPE_TYPES = ["circle", "rectangle", "line", "polygon", "spiral"]  # سبک‌ها
+SAVE_WITH_TIMESTAMP = True     # اضافه کردن زمان به اسم فایل
+LOGO_TEXT = "ArtGen"           # متن امضا روی تصویر (اختیاری)
+USE_TRANSPARENCY = True        # شفافیت اشکال
+# ----------------------------------------------
+
+def random_color(alpha=False):
+    r = random.randint(40, 255)
+    g = random.randint(40, 255)
+    b = random.randint(40, 255)
+    if alpha:
+        a = random.randint(50, 180)
+        return (r, g, b, a)
+    return (r, g, b)
+
+def draw_spiral(draw, center_x, center_y, color):
+    points = []
+    for t in range(0, 360*3, 5):
+        rad = math.radians(t)
+        x = center_x + t * math.cos(rad) / 2
+        y = center_y + t * math.sin(rad) / 2
+        points.append((x, y))
+    draw.line(points, fill=color, width=random.randint(2,5))
+
+def draw_polygon(draw, width, height, color):
+    num_points = random.randint(3, 8)
+    points = [(random.randint(0, width), random.randint(0, height)) for _ in range(num_points)]
+    draw.polygon(points, fill=color)
+
+def generate_art(filename="art_output.png"):
+    mode = "RGBA" if USE_TRANSPARENCY else "RGB"
+    img = Image.new(mode, (WIDTH, HEIGHT), (0,0,0,255) if USE_TRANSPARENCY else (0,0,0))
+    draw = ImageDraw.Draw(img, "RGBA" if USE_TRANSPARENCY else None)
+
+    for _ in range(NUM_SHAPES):
+        shape_type = random.choice(SHAPE_TYPES)
+        color = random_color(alpha=USE_TRANSPARENCY)
+        x1 = random.randint(0, WIDTH)
+        y1 = random.randint(0, HEIGHT)
+        x2 = random.randint(0, WIDTH)
+        y2 = random.randint(0, HEIGHT)
+
+        if shape_type == "circle":
+            draw.ellipse((x1, y1, x2, y2), fill=color)
+        elif shape_type == "rectangle":
+            draw.rectangle((x1, y1, x2, y2), fill=color)
+        elif shape_type == "line":
+            draw.line((x1, y1, x2, y2), fill=color, width=random.randint(2,8))
+        elif shape_type == "polygon":
+            draw_polygon(draw, WIDTH, HEIGHT, color)
+        elif shape_type == "spiral":
+            draw_spiral(draw, WIDTH//2, HEIGHT//2, color)
+
+    # اضافه کردن لوگو/امضا
+    if LOGO_TEXT:
+        draw.text((10, HEIGHT-30), LOGO_TEXT, fill=(255,255,255,200))
+
+    # ساخت پوشه خروجی اگر وجود ندارد
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+    if SAVE_WITH_TIMESTAMP:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"art_{timestamp}.png"
+
+    filepath = os.path.join(OUTPUT_DIR, filename)
+    img.save(filepath)
+    print(f"✔ Art saved as {filepath}")
+
+if __name__ == "__main__":
+    for i in range(NUM_IMAGES):
+        generate_art()
